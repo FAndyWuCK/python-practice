@@ -31,5 +31,5 @@ for s, line in results[:5]:
 if picked == "":
     print("不知道。")
 else:
-    prompt = "只根據以下筆記回答，筆記沒有就說不知道。請用台灣繁體中文。\n筆記：" + picked + "\n問題：" + question
+    prompt = "只根據以下筆記回答，筆記沒有就說不知道。請用台灣繁體中文。只用和問題直接相關的筆記，不要列出其他情況的步驟。\n筆記：" + picked + "\n問題：" + question
     print(post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"])
