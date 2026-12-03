@@ -15,6 +15,13 @@ with open("notes.txt", encoding="utf-8") as f:
     lines = f.read().splitlines()
 
 question = input("請輸入問題：")
+rule = "我們只修手機、筆電、桌機。只有問題明確指出手機（含iPhone等手機型號）、筆電或桌機時，只回覆：可判斷。其他說法，例如只說電腦、設備、機器，都不要猜，只反問：請問是手機、筆電還是桌機？"
+check = post("generate", {"model": "qwen3:8b", "prompt": rule + "\n問題：" + question, "stream": False, "think": False})["response"]
+
+if "可判斷" not in check:
+    device = input(check + " ")
+    question = question + "（裝置是" + device + "）"
+    
 q = embed(question)
 
 results = []
