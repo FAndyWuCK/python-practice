@@ -1,20 +1,31 @@
 import json
 from urllib.request import urlopen
 
-url = "http://localhost:11434/api/generate"
+def post(path, data):
+    reply = urlopen("http://localhost:11434/api/" + path, json.dumps(data).encode("utf-8")).read().decode("utf-8")
+    return json.loads(reply)
+
+def embed(text):
+    return post("embed", {"model": "bge-m3", "input": text})["embeddings"][0]
+
+def score(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+with open("notes.txt", encoding="utf-8") as f:
+    lines = f.read().splitlines()
+
 question = input("請輸入問題：")
-with open("notes.txt",encoding="utf-8") as f:
-    notes = f.read()
-data = {"model": "qwen3:8b", "prompt":"只根據以下筆記回答，筆記沒有就說不知道。\n筆記：" + notes + "\n問題：" + question, "stream": False, "think": False}
+q = embed(question)
 
-text = urlopen(url, json.dumps(data).encode("utf-8")).read().decode("utf-8")
-result = json.loads(text)
-
-keyword = input("請輸入關鍵字（例如 手機）：")
 picked = ""
-for line in notes.splitlines():
-    if keyword in line:
+for line in lines:
+    s = score(q, embed(line))
+    if s >= 0.45:
+        print(round(s, 2), line)
         picked = picked + line + "\n"
-print("找到的筆記：\n" + picked)
 
-print(result["response"])
+if picked == "":
+    print("不知道。")
+else:
+    prompt = "只根據以下筆記回答，筆記沒有就說不知道。請用台灣繁體中文。\n筆記：" + picked + "\n問題：" + question
+    print(post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"])
