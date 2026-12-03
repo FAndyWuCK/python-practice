@@ -17,9 +17,13 @@ with open("notes.txt", encoding="utf-8") as f:
 question = input("請輸入問題：")
 q = embed(question)
 
-picked = ""
+results = []
 for line in lines:
-    s = score(q, embed(line))
+    results.append((score(q, embed(line)), line))
+results.sort(reverse=True)
+
+picked = ""
+for s, line in results[:5]:
     if s >= 0.45:
         print(round(s, 2), line)
         picked = picked + line + "\n"
