@@ -9,4 +9,12 @@ data = {"model": "qwen3:8b", "prompt":"只根據以下筆記回答，筆記沒�
 
 text = urlopen(url, json.dumps(data).encode("utf-8")).read().decode("utf-8")
 result = json.loads(text)
+
+keyword = input("請輸入關鍵字（例如 手機）：")
+picked = ""
+for line in notes.splitlines():
+    if keyword in line:
+        picked = picked + line + "\n"
+print("找到的筆記：\n" + picked)
+
 print(result["response"])
