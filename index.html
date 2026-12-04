@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>維修問答小工具</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    input { width: 70%; padding: 8px; }
+    button { padding: 8px 16px; }
+    #answer { margin-top: 20px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>維修問答小工具</h1>
+  <input id="question" placeholder="例如：手機充不了電">
+  <button id="send">送出</button>
+  <div id="answer"></div>
+
+  <script>
+    const question = document.getElementById("question");
+    const answer = document.getElementById("answer");
+
+    document.getElementById("send").onclick = async function () {
+      answer.textContent = "查詢中……";
+      const reply = await fetch("/ask", {
+        method: "POST",
+        body: JSON.stringify({ question: question.value })
+      });
+      const data = await reply.json();
+      answer.textContent = data.answer;
+    };
+  </script>
+</body>
+</html>
