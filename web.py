@@ -55,6 +55,13 @@ class Handler(BaseHTTPRequestHandler):
         size = int(self.headers["Content-Length"])
         data = json.loads(self.rfile.read(size))
 
+        # 按下「有解決」：寫進已解決紀錄
+        if self.path == "/solved":
+            with open("solved.txt", "a", encoding="utf-8") as f:
+                f.write("問題：" + data["question"] + "\n回答：" + data["answer"] + "\n\n")
+            self.reply("application/json", b"{}")
+            return
+
         # 按下「沒有解決」：寫進待審清單
         if self.path == "/pending":
             with open("pending.txt", "a", encoding="utf-8") as f:

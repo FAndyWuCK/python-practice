@@ -54,8 +54,13 @@
       // 有回答（不是反問）才問有沒有解決
       if (data.choices.length === 0) {
         feedback.textContent = "這樣有解決嗎？";
-        addButton(feedback, "有", function () {
-          feedback.textContent = "好的。";
+        addButton(feedback, "有", async function () {
+          feedback.textContent = "記錄中……";
+          await fetch("/solved", {
+            method: "POST",
+            body: JSON.stringify({ question: data.question, answer: data.answer })
+          });
+          feedback.textContent = "好的，已記錄。";
         });
         addButton(feedback, "沒有", async function () {
           feedback.textContent = "記錄中……";
