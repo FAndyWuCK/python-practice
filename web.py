@@ -54,6 +54,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         size = int(self.headers["Content-Length"])
         data = json.loads(self.rfile.read(size))
+
+        # 按下「沒有解決」：寫進待審清單
+        if self.path == "/pending":
+            with open("pending.txt", "a", encoding="utf-8") as f:
+                f.write("問題：" + data["question"] + "\n回答：" + data["answer"] + "\n\n")
+            self.reply("application/json", b"{}")
+            return
+
         question = data["question"]
         if data.get("device"):
             question = question + "（裝置是" + data["device"] + "）"
@@ -62,9 +70,9 @@ class Handler(BaseHTTPRequestHandler):
             choices = need_device(question)
 
         if choices:
-            result = {"answer": "請問是哪一種裝置？", "choices": choices}
+            result = {"answer": "請問是哪一種裝置？", "choices": choices, "question": question}
         else:
-            result = {"answer": ask(question), "choices": []}
+            result = {"answer": ask(question), "choices": [], "question": question}
         self.reply("application/json", json.dumps(result).encode("utf-8"))
 
     def reply(self, kind, body):

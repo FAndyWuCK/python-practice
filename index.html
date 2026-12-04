@@ -17,6 +17,7 @@
   <button id="send">送出</button>
   <div id="answer"></div>
   <div id="choices"></div>
+  <div id="feedback"></div>
 
   <script>
     const question = document.getElementById("question");
@@ -24,9 +25,20 @@
 
     const choices = document.getElementById("choices");
 
+    const feedback = document.getElementById("feedback");
+
+    // 在指定區域放一個按鈕
+    function addButton(area, name, action) {
+      const button = document.createElement("button");
+      button.textContent = name;
+      button.onclick = action;
+      area.appendChild(button);
+    }
+
     async function send(text, device) {
       answer.textContent = "查詢中……";
       choices.textContent = "";
+      feedback.textContent = "";
       const reply = await fetch("/ask", {
         method: "POST",
         body: JSON.stringify({ question: text, device: device })
@@ -36,10 +48,23 @@
 
       // 有選項就做成按鈕
       for (const name of data.choices) {
-        const button = document.createElement("button");
-        button.textContent = name;
-        button.onclick = function () { send(text, name); };
-        choices.appendChild(button);
+        addButton(choices, name, function () { send(text, name); });
+      }
+
+      // 有回答（不是反問）才問有沒有解決
+      if (data.choices.length === 0) {
+        feedback.textContent = "這樣有解決嗎？";
+        addButton(feedback, "有", function () {
+          feedback.textContent = "好的。";
+        });
+        addButton(feedback, "沒有", async function () {
+          feedback.textContent = "記錄中……";
+          await fetch("/pending", {
+            method: "POST",
+            body: JSON.stringify({ question: data.question, answer: data.answer })
+          });
+          feedback.textContent = "已記到待審清單。";
+        });
       }
     }
 
