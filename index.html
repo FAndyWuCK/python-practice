@@ -16,19 +16,35 @@
   <input id="question" placeholder="例如：手機充不了電">
   <button id="send">送出</button>
   <div id="answer"></div>
+  <div id="choices"></div>
 
   <script>
     const question = document.getElementById("question");
     const answer = document.getElementById("answer");
 
-    document.getElementById("send").onclick = async function () {
+    const choices = document.getElementById("choices");
+
+    async function send(text, device) {
       answer.textContent = "查詢中……";
+      choices.textContent = "";
       const reply = await fetch("/ask", {
         method: "POST",
-        body: JSON.stringify({ question: question.value })
+        body: JSON.stringify({ question: text, device: device })
       });
       const data = await reply.json();
       answer.textContent = data.answer;
+
+      // 有選項就做成按鈕
+      for (const name of data.choices) {
+        const button = document.createElement("button");
+        button.textContent = name;
+        button.onclick = function () { send(text, name); };
+        choices.appendChild(button);
+      }
+    }
+
+    document.getElementById("send").onclick = function () {
+      send(question.value, "");
     };
   </script>
 </body>

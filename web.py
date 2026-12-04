@@ -31,6 +31,19 @@ def ask(question):
     prompt = "只根據以下筆記回答，筆記沒有就說不知道。請用台灣繁體中文。只用和問題直接相關的筆記，不要列出其他情況的步驟。\n筆記：" + picked + "\n問題：" + question
     return post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"]
 
+rule = "我們只修手機、筆電、桌機。只有問題明確指出手機（含iPhone等手機型號）、筆電或桌機時，只回覆：可判斷。其他說法，例如只說電腦、設備、機器，都不要猜，只反問：請問是手機、筆電還是桌機？"
+
+# 看不出裝置時，回傳可以點的選項；看得出來就回傳空清單
+def need_device(question):
+    if "手機" in question or "筆電" in question or "桌機" in question:
+        return []
+    check = post("generate", {"model": "qwen3:8b", "prompt": rule + "\n問題：" + question, "stream": False, "think": False})["response"]
+    if "可判斷" in check:
+        return []
+    if "電腦" in question:
+        return ["筆電", "桌機"]
+    return ["手機", "筆電", "桌機"]
+
 class Handler(BaseHTTPRequestHandler):
     # 瀏覽器打開網址時：送出網頁
     def do_GET(self):
@@ -41,8 +54,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         size = int(self.headers["Content-Length"])
         data = json.loads(self.rfile.read(size))
-        answer = ask(data["question"])
-        self.reply("application/json", json.dumps({"answer": answer}).encode("utf-8"))
+        question = data["question"]
+        if data.get("device"):
+            question = question + "（裝置是" + data["device"] + "）"
+            choices = []
+        else:
+            choices = need_device(question)
+
+        if choices:
+            result = {"answer": "請問是哪一種裝置？", "choices": choices}
+        else:
+            result = {"answer": ask(question), "choices": []}
+        self.reply("application/json", json.dumps(result).encode("utf-8"))
 
     def reply(self, kind, body):
         self.send_response(200)
