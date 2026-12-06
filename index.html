@@ -5,19 +5,61 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>維修問答小工具</title>
   <style>
-    body { font-family: sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
-    input { width: 70%; padding: 8px; }
-    button { padding: 8px 16px; }
-    #answer { margin-top: 20px; white-space: pre-wrap; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: linear-gradient(160deg, #eef3fb, #f7f9fc);
+      color: #1f2937; margin: 0; padding: 40px 16px; min-height: 100vh;
+    }
+    .card {
+      max-width: 640px; margin: 0 auto; background: #fff; border-radius: 16px;
+      padding: 28px; box-shadow: 0 8px 30px rgba(31, 41, 55, 0.10);
+    }
+    h1 { margin: 0 0 4px; font-size: 26px; }
+    .sub { margin: 0 0 20px; color: #6b7280; font-size: 14px; }
+    .row { display: flex; gap: 8px; }
+    input {
+      flex: 1; padding: 12px 14px; font-size: 16px; border: 1px solid #d1d5db;
+      border-radius: 10px; outline: none;
+    }
+    input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    button {
+      padding: 10px 18px; font-size: 15px; border: none; border-radius: 10px;
+      background: #2563eb; color: #fff; cursor: pointer; transition: background 0.15s;
+    }
+    button:hover { background: #1d4ed8; }
+    #answer {
+      margin-top: 20px; padding: 16px; white-space: pre-wrap; line-height: 1.7;
+      background: #f3f6fb; border-left: 4px solid #2563eb; border-radius: 8px;
+    }
+    #answer:empty { display: none; }
+    #choices { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+    #choices button { background: #fff; color: #2563eb; border: 1px solid #2563eb; }
+    #choices button:hover { background: #eaf1ff; }
+    #feedback { margin-top: 16px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: #4b5563; }
+    #feedback:empty { display: none; }
+    #feedback button { padding: 6px 16px; }
+    #feedback button:last-of-type { background: #6b7280; }
+    #feedback button:last-of-type:hover { background: #4b5563; }
+    .plane {
+      position: fixed; left: 0; top: 0; margin: -13px 0 0 -18px;
+      pointer-events: none; z-index: 10;
+      filter: drop-shadow(0 4px 6px rgba(37, 99, 235, 0.35));
+    }
   </style>
 </head>
 <body>
+  <div class="card">
   <h1>維修問答小工具</h1>
-  <input id="question" placeholder="例如：手機充不了電">
-  <button id="send">送出</button>
+  <p class="sub">輸入問題，依維修筆記回答；筆記沒有就老實說不知道。</p>
+  <div class="row">
+    <input id="question" placeholder="例如：手機充不了電">
+    <button id="send">送出</button>
+  </div>
   <div id="answer"></div>
   <div id="choices"></div>
   <div id="feedback"></div>
+  </div>
 
   <script>
     const question = document.getElementById("question");
@@ -35,15 +77,93 @@
       area.appendChild(button);
     }
 
+    // 紙飛機：從送出鈕飛出，在螢幕中間繞圈等回覆；呼叫 land() 就飛到答案處
+    function flyPlane() {
+      // 系統設定「減少動態效果」時，不放動畫
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return { land: function () { return Promise.resolve(); } };
+      }
+      const plane = document.createElement("div");
+      plane.className = "plane";
+      plane.innerHTML = '<svg width="36" height="26" viewBox="0 0 28 20">' +
+        '<polygon points="0,0 28,10 0,20 6,10" fill="#2563eb"/>' +
+        '<polygon points="6,10 28,10 0,20" fill="#1d4ed8"/></svg>';
+      document.body.appendChild(plane);
+
+      const b = document.getElementById("send").getBoundingClientRect();
+      const sx = b.left + b.width / 2, sy = b.top + b.height / 2;
+      const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+      const radius = Math.min(window.innerWidth, window.innerHeight) * 0.22;
+      let angle = Math.atan2(sy - cy, sx - cx);
+      let x = sx, y = sy, rot = 0;
+      let landing = null, finish = null;
+      const t0 = performance.now();
+      let last = t0;
+      const arrived = new Promise(function (resolve) { finish = resolve; });
+
+      function ease(k) { return k * k * (3 - 2 * k); }
+
+      function frame(now) {
+        angle += (now - last) * 0.003;   // 約 2 秒繞一圈
+        last = now;
+        let nx, ny, k = 0;
+        if (landing === null) {
+          // 先從送出鈕飛到圓圈上，再沿著圓圈繞
+          const e = ease(Math.min((now - t0) / 700, 1));
+          const ox = cx + radius * Math.cos(angle), oy = cy + radius * Math.sin(angle);
+          nx = sx + (ox - sx) * e;
+          ny = sy + (oy - sy) * e;
+        } else {
+          // 回覆到了：從目前位置飛到答案框左上角
+          const r = answer.getBoundingClientRect();
+          k = Math.min((now - landing.t) / 800, 1);
+          nx = landing.x + (r.left + 24 - landing.x) * ease(k);
+          ny = landing.y + (r.top + 20 - landing.y) * ease(k);
+        }
+        if (Math.hypot(nx - x, ny - y) > 0.5) { rot = Math.atan2(ny - y, nx - x); }
+        plane.style.transform = "translate(" + nx + "px," + ny + "px) rotate(" + rot + "rad)";
+        x = nx; y = ny;
+        if (landing !== null && k >= 1) {
+          plane.remove();
+          finish();
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      return {
+        land: function () {
+          if (landing === null) { landing = { t: performance.now(), x: x, y: y }; }
+          return arrived;
+        }
+      };
+    }
+
+    let busy = false;   // 等回覆時，不重複送出
+
     async function send(text, device) {
+      if (busy) { return; }
+      busy = true;
       answer.textContent = "查詢中……";
       choices.textContent = "";
       feedback.textContent = "";
-      const reply = await fetch("/ask", {
-        method: "POST",
-        body: JSON.stringify({ question: text, device: device })
-      });
-      const data = await reply.json();
+      const plane = flyPlane();
+      let data;
+      try {
+        const reply = await fetch("/ask", {
+          method: "POST",
+          body: JSON.stringify({ question: text, device: device })
+        });
+        data = await reply.json();
+      } catch (err) {
+        await plane.land();
+        answer.textContent = "連線失敗，請稍後再試。";
+        busy = false;
+        return;
+      }
+      await plane.land();
+      busy = false;
       answer.textContent = data.answer;
 
       // 有選項就做成按鈕
@@ -75,6 +195,11 @@
 
     document.getElementById("send").onclick = function () {
       send(question.value, "");
+    };
+
+    // 在輸入框按 Enter 也能送出
+    question.onkeydown = function (e) {
+      if (e.key === "Enter") { send(question.value, ""); }
     };
   </script>
 </body>
