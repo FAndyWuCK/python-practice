@@ -40,7 +40,7 @@ def ask(question):
 
     if picked == "":
         log_unknown(question)
-        return "不知道。"
+        return "不知道。", []
 
     prompt = "只根據以下筆記回答，筆記沒有就說不知道。請用台灣繁體中文。只用和問題直接相關的筆記，不要列出其他情況的步驟。\n筆記：" + picked + "\n問題：" + question
     answer = post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"]
@@ -50,11 +50,13 @@ def ask(question):
         if l in answer:
             copied = copied + 1
     if "筆記：" in answer or copied >= 2:
-        return "不知道。"
+        return "不知道。", []
 
+    # 回傳（答案，依據的筆記清單）；模型說不知道時，沒有依據可顯示
     if "不知道" in answer:
         log_unknown(question)
-    return answer
+        return answer, []
+    return answer, picked.splitlines()
 
 rule = "我們只修手機、筆電、桌機。只有問題明確指出手機（含iPhone等手機型號）、筆電或桌機時，只回覆：可判斷。其他說法，例如只說電腦、設備、機器，都不要猜，只反問：請問是手機、筆電還是桌機？"
 
@@ -102,9 +104,10 @@ class Handler(BaseHTTPRequestHandler):
             choices = need_device(question)
 
         if choices:
-            result = {"answer": "請問是哪一種裝置？", "choices": choices, "question": question}
+            result = {"answer": "請問是哪一種裝置？", "choices": choices, "question": question, "sources": []}
         else:
-            result = {"answer": ask(question), "choices": [], "question": question}
+            answer, sources = ask(question)
+            result = {"answer": answer, "choices": [], "question": question, "sources": sources}
         self.reply("application/json", json.dumps(result).encode("utf-8"))
 
     def reply(self, kind, body):
