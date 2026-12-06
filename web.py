@@ -124,5 +124,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-print("打開瀏覽器：http://127.0.0.1:8000 （按 Ctrl+C 結束）")
-ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+# 直接執行 web.py 才啟動伺服器；被別的檔案（例如 eval_suite.py）匯入時不啟動
+if __name__ == "__main__":
+    print("打開瀏覽器：http://127.0.0.1:8000 （按 Ctrl+C 結束）")
+    ThreadingHTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
