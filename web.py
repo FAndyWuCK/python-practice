@@ -1,4 +1,5 @@
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen
 
@@ -18,6 +19,13 @@ def log_unknown(question):
     with open("unknown.txt", "a", encoding="utf-8") as f:
         f.write("問題：" + question + "\n\n")
 
+# 筆記只適用特定型號（iPhone 12、ASUS ROG 等）時，問題沒提到該型號就不能用
+def model_ok(line, question):
+    for m in re.findall(r"iPhone ?\d+|ASUS ROG", line):
+        if m.lower().replace(" ", "") not in question.lower().replace(" ", ""):
+            return False
+    return True
+
 # 跟 search.py 一樣：找筆記，再請模型回答
 def ask(question):
     q = post("embed", {"model": "bge-m3", "input": question})["embeddings"][0]
@@ -35,7 +43,7 @@ def ask(question):
     picked = ""
     for s, line in results[:5]:
         if s >= 0.45:
-            if device == "" or line.startswith(device):
+            if (device == "" or line.startswith(device)) and model_ok(line, question):
                 picked = picked + line + "\n"
 
     if picked == "":

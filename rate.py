@@ -27,7 +27,9 @@ solved = read_records("solved")
 pending = read_records("pending")
 unknown = read_records("unknown")
 
-# 回答是「不知道」的，不算答錯，另外用 unknown 統計
+# 回答是「不知道」的，不算答對也不算答錯，另外用 unknown 統計
+# （不管使用者按了有還是沒有，都一樣處理，避免同一題被算兩次）
+solved = [r for r in solved if "不知道" not in r[1]]
 real_pending = [r for r in pending if "不知道" not in r[1]]
 
 answered = len(solved) + len(real_pending)
