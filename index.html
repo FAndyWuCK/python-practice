@@ -41,6 +41,7 @@
     #feedback button { padding: 6px 16px; }
     #feedback button:last-of-type { background: #6b7280; }
     #feedback button:last-of-type:hover { background: #4b5563; }
+    .notice { margin: 20px 0 0; font-size: 13px; color: #6b7280; }
     .plane {
       position: fixed; left: 0; top: 0; margin: -13px 0 0 -18px;
       pointer-events: none; z-index: 10;
@@ -53,12 +54,13 @@
   <h1>維修問答小工具</h1>
   <p class="sub">輸入問題，依維修筆記回答；筆記沒有就老實說不知道。</p>
   <div class="row">
-    <input id="question" placeholder="例如：手機充不了電">
+    <input id="question" aria-label="輸入維修問題" placeholder="例如：手機充不了電">
     <button id="send">送出</button>
   </div>
-  <div id="answer"></div>
+  <div id="answer" aria-live="polite"></div>
   <div id="choices"></div>
-  <div id="feedback"></div>
+  <div id="feedback" aria-live="polite"></div>
+  <p class="notice">※ 回答由 AI 依維修筆記產生，可能有誤，請自行判斷。</p>
   </div>
 
   <script>
