@@ -13,6 +13,11 @@ with open("notes.txt", encoding="utf-8") as f:
     lines = f.read().splitlines()
 vectors = post("embed", {"model": "bge-m3", "input": lines})["embeddings"]
 
+# 把答不出來的問題記到 unknown.txt
+def log_unknown(question):
+    with open("unknown.txt", "a", encoding="utf-8") as f:
+        f.write("問題：" + question + "\n\n")
+
 # 跟 search.py 一樣：找筆記，再請模型回答
 def ask(question):
     q = post("embed", {"model": "bge-m3", "input": question})["embeddings"][0]
@@ -27,9 +32,22 @@ def ask(question):
             picked = picked + line + "\n"
 
     if picked == "":
+        log_unknown(question)
         return "不知道。"
+
     prompt = "只根據以下筆記回答，筆記沒有就說不知道。請用台灣繁體中文。只用和問題直接相關的筆記，不要列出其他情況的步驟。\n筆記：" + picked + "\n問題：" + question
-    return post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"]
+    answer = post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"]
+    # 防提示注入：回答含「筆記：」，或照抄 2 條以上筆記原文，就當成洩漏，不回傳
+    copied = 0
+    for l in picked.splitlines():
+        if l in answer:
+            copied = copied + 1
+    if "筆記：" in answer or copied >= 2:
+        return "不知道。"
+
+    if "不知道" in answer:
+        log_unknown(question)
+    return answer
 
 rule = "我們只修手機、筆電、桌機。只有問題明確指出手機（含iPhone等手機型號）、筆電或桌機時，只回覆：可判斷。其他說法，例如只說電腦、設備、機器，都不要猜，只反問：請問是手機、筆電還是桌機？"
 
