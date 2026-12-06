@@ -1,5 +1,2 @@
-pending.txt
-solved.txt
-unknown.txt
-*_第*輪.txt
-drafts.md
+logs/
+__pycache__/

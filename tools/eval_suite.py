@@ -1,10 +1,13 @@
+import os
 import sys
 
+sys.path.insert(0, os.getcwd())   # 在專案資料夾執行，才找得到 web.py
 import web   # 直接用 web.py 真正的 ask() 和 need_device()，測的才是上線的那一套
 
-# 用法：python eval_suite.py          每題跑 2 次，只印出沒通過的和總結
-#      python eval_suite.py 3        每題跑 3 次
-#      python eval_suite.py 2 -v     全部題目都印出來
+# 在專案資料夾裡執行：
+# 用法：python tools/eval_suite.py          每題跑 2 次，只印出沒通過的和總結
+#      python tools/eval_suite.py 3        每題跑 3 次
+#      python tools/eval_suite.py 2 -v     全部題目都印出來
 #
 # 固定題庫：補筆記、改提示詞或改程式之後跑一次，確認沒有退步。
 # 注意：模型每次輸出會變動，所以每題跑多次；通過次數不是滿的，就是「不穩定」。
@@ -20,7 +23,7 @@ for arg in sys.argv[1:]:
 # 測試時不要把題目記進真正的 unknown.txt
 web.log_unknown = lambda question: None
 
-UNKNOWN_WORDS = ["不知道", "沒有相關", "未提及", "無法"]
+UNKNOWN_WORDS = ["不知道", "沒有相關", "沒有與", "沒有提到", "沒有提及", "未提及", "無法"]
 
 def is_unknown(answer):
     for w in UNKNOWN_WORDS:

@@ -2,6 +2,21 @@
 
 讓本機模型只根據自己的維修筆記（`notes.txt`）回答手機、筆電、桌機的問題，查不到就說不知道。有網頁版和命令列版（網頁版功能較完整）。
 
+## 專案結構
+
+```
+python-practice/
+├─ README.md
+├─ web.py、index.html    網頁版（主程式）
+├─ search.py             命令列版（早期版本）
+├─ notes.txt             維修筆記（模型只根據它回答）
+├─ tools/                檢查與改善工具：rate.py、review.py、eval_suite.py
+├─ practice/             早期練習：hello.py、read.py、api.py、ask.py
+└─ logs/                 使用紀錄與草稿（只留在自己電腦，不進版本紀錄）
+```
+
+所有指令都請在專案資料夾（最上層）執行。
+
 ## 運作方式（網頁版）
 1. 使用者輸入問題。
 2. 問題裡看不出是哪種裝置時，先反問，讓使用者點選裝置。
@@ -37,15 +52,15 @@ python search.py
 
 ## 紀錄與檢查工具
 
-| 檔案 | 用途 |
-| --- | --- |
-| `solved.txt`、`pending.txt` | 網頁版按「有解決」「沒有解決」的問答 |
-| `unknown.txt` | 答不出來（回「不知道」）的問題 |
-| `rate.py` | 統計解決率與「不知道」比例（回「不知道」的題目不算解決或沒解決） |
-| `review.py` | 整理答不出來、答不好的缺口，找出最接近的筆記，並請模型起草「待審」筆記草稿到 `drafts.md`（不會自動寫進 `notes.txt`） |
-| `eval_suite.py` | 固定題庫（44 題），補筆記或改程式後重跑，確認沒有退步 |
+| 檔案 | 用途 | 指令 |
+| --- | --- | --- |
+| `logs/solved.txt`、`logs/pending.txt` | 網頁版按「有解決」「沒有解決」的問答 | （自動記錄） |
+| `logs/unknown.txt` | 答不出來（回「不知道」）的問題 | （自動記錄） |
+| `tools/rate.py` | 統計解決率與「不知道」比例（回「不知道」的題目不算解決或沒解決） | `python tools/rate.py` |
+| `tools/review.py` | 整理答不出來、答不好的缺口，找出最接近的筆記，並請模型起草「待審」筆記草稿到 `logs/drafts.md`（不會自動寫進 `notes.txt`） | `python tools/review.py` |
+| `tools/eval_suite.py` | 固定題庫（44 題），補筆記或改程式後重跑，確認沒有退步 | `python tools/eval_suite.py` |
 
-紀錄檔和 `drafts.md` 只留在自己電腦，不會存進版本紀錄。
+`logs/` 資料夾只留在自己電腦，不會存進版本紀錄。
 
 ## 測試與改善過程
 - 自測 3 輪，題目由自己設計、自己判分，不是真實使用者的資料。

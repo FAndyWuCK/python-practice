@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen
@@ -10,13 +11,15 @@ def post(path, data):
 def score(a, b):
     return sum(x * y for x, y in zip(a, b))
 
+os.makedirs("logs", exist_ok=True)   # 紀錄檔放這個資料夾，沒有就建立
+
 with open("notes.txt", encoding="utf-8") as f:
     lines = f.read().splitlines()
 vectors = post("embed", {"model": "bge-m3", "input": lines})["embeddings"]
 
 # 把答不出來的問題記到 unknown.txt
 def log_unknown(question):
-    with open("unknown.txt", "a", encoding="utf-8") as f:
+    with open("logs/unknown.txt", "a", encoding="utf-8") as f:
         f.write("問題：" + question + "\n\n")
 
 # 筆記只適用特定型號（iPhone 12、ASUS ROG 等）時，問題沒提到該型號就不能用
@@ -92,14 +95,14 @@ class Handler(BaseHTTPRequestHandler):
 
         # 按下「有解決」：寫進已解決紀錄
         if self.path == "/solved":
-            with open("solved.txt", "a", encoding="utf-8") as f:
+            with open("logs/solved.txt", "a", encoding="utf-8") as f:
                 f.write("問題：" + data["question"] + "\n回答：" + data["answer"] + "\n\n")
             self.reply("application/json", b"{}")
             return
 
         # 按下「沒有解決」：寫進待審清單
         if self.path == "/pending":
-            with open("pending.txt", "a", encoding="utf-8") as f:
+            with open("logs/pending.txt", "a", encoding="utf-8") as f:
                 f.write("問題：" + data["question"] + "\n回答：" + data["answer"] + "\n\n")
             self.reply("application/json", b"{}")
             return

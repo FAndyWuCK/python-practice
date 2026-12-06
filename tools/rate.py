@@ -1,8 +1,9 @@
 import os
 import sys
 
-# 用法：python rate.py            讀 solved.txt、pending.txt、unknown.txt
-#      python rate.py _第1、2輪    讀 solved_第1、2輪.txt 等舊紀錄
+# 在專案資料夾裡執行：
+# 用法：python tools/rate.py            讀 logs/ 裡的 solved.txt、pending.txt、unknown.txt
+#      python tools/rate.py _第1、2輪    讀 logs/ 裡的 solved_第1、2輪.txt 等舊紀錄
 
 suffix = ""
 if len(sys.argv) > 1:
@@ -10,7 +11,7 @@ if len(sys.argv) > 1:
 
 # 讀一個紀錄檔，每一筆（用空白行分開）轉成 (問題, 回答)；檔案不存在就當 0 筆
 def read_records(name):
-    path = name + suffix + ".txt"
+    path = "logs/" + name + suffix + ".txt"
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8") as f:
@@ -45,13 +46,13 @@ else:
     rate = round(len(solved) / answered * 100)
     print("解決率：", rate, "%（回答出來的", answered, "題中解決", len(solved), "題）")
     if rate < 70:
-        print("警告：解決率低於 70%，去看 pending.txt 找原因")
+        print("警告：解決率低於 70%，去看 logs/pending.txt 找原因")
 
 if total > 0:
     unknown_rate = round(len(unknown) / total * 100)
     print("不知道比例：", unknown_rate, "%（共", total, "題）")
     if unknown_rate > 30:
-        print("警告：不知道比例超過 30%，去看 unknown.txt，補進 notes.txt")
+        print("警告：不知道比例超過 30%，去看 logs/unknown.txt，補進 notes.txt")
 
 if total < 10:
     print("提醒：不到 10 筆，樣本太少，只能說「自測 N 題、解決 X 題」，不要當百分比用")

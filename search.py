@@ -1,4 +1,5 @@
 import json
+import os
 from urllib.request import urlopen
 
 def post(path, data):
@@ -57,5 +58,6 @@ while True:
 
     ok = input("這樣有解決嗎？(y/n) ")
     if ok == "n":
-        with open("pending.txt", "a", encoding="utf-8") as f:
+        os.makedirs("logs", exist_ok=True)
+        with open("logs/pending.txt", "a", encoding="utf-8") as f:
             f.write("問題：" + question + "\n回答：" + answer + "\n\n")

@@ -3,14 +3,15 @@ import os
 import sys
 from urllib.request import urlopen
 
-# 用法：python review.py              看目前的紀錄
-#      python review.py _第1、2輪      看舊紀錄
-#      python review.py "" 8          目前紀錄，最多起草 8 個缺口（預設 5）
+# 在專案資料夾裡執行：
+# 用法：python tools/review.py              看 logs/ 裡目前的紀錄
+#      python tools/review.py _第1、2輪      看舊紀錄
+#      python tools/review.py "" 8          目前紀錄，最多起草 8 個缺口（預設 5）
 #
 # 做三件事：
 #   1. 統計：哪些問題答不出來（unknown）或答得不好（pending），各出現幾次
 #   2. 對每個缺口，找出最接近的現有筆記（也許只要補說法，不用新增）
-#   3. 請模型起草一條筆記「草稿」，寫進 drafts.md，標明待審
+#   3. 請模型起草一條筆記「草稿」，寫進 logs/drafts.md，標明待審
 # 草稿不會自動進 notes.txt：維修有安全風險，一定要你審過再自己貼。
 
 suffix = ""
@@ -29,7 +30,7 @@ def score(a, b):
 
 # 讀紀錄檔，每筆轉成 (問題, 回答)；檔案不存在就當 0 筆
 def read_records(name):
-    path = name + suffix + ".txt"
+    path = "logs/" + name + suffix + ".txt"
     if not os.path.exists(path):
         return []
     with open(path, encoding="utf-8") as f:
@@ -128,6 +129,6 @@ for q, n, kind in todo:
     out.append("- AI 草稿（待審）：" + draft(q))
     out.append("")
 
-with open("drafts.md", "w", encoding="utf-8") as f:
+with open("logs/drafts.md", "w", encoding="utf-8") as f:
     f.write("\n".join(out))
-print("\n已起草", len(todo), "個缺口，寫進 drafts.md（請審過再貼進 notes.txt）")
+print("\n已起草", len(todo), "個缺口，寫進 logs/drafts.md（請審過再貼進 notes.txt）")
