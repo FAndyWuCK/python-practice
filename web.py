@@ -26,10 +26,17 @@ def ask(question):
         results.append((score(q, v), line))
     results.sort(reverse=True)
 
+    # 問題有提到裝置時，只留同裝置的筆記，避免把手機的做法套到筆電
+    device = ""
+    for d in ["手機", "筆電", "桌機"]:
+        if d in question:
+            device = d
+
     picked = ""
     for s, line in results[:5]:
         if s >= 0.45:
-            picked = picked + line + "\n"
+            if device == "" or line.startswith(device):
+                picked = picked + line + "\n"
 
     if picked == "":
         log_unknown(question)
