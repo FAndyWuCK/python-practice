@@ -68,8 +68,8 @@ def ask(question):
     answer = post("generate", {"model": "qwen3:8b", "prompt": prompt, "stream": False, "think": False})["response"]
     # 防提示注入：回答含「筆記：」，或照抄 2 條以上筆記原文，就當成洩漏，不回傳
     copied = 0
-    for l in picked.splitlines():
-        if l in answer:
+    for ln in picked.splitlines():
+        if ln in answer:
             copied = copied + 1
     if "筆記：" in answer or copied >= 2:
         return "不知道。", []

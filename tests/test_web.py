@@ -1,7 +1,6 @@
 """web.py 的特性測試（記錄現有行為）。不需要 Ollama。
 執行：在專案最上層 python -m unittest discover -s tests -v
 """
-import io
 import json
 import os
 import sys

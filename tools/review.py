@@ -84,7 +84,7 @@ if len(gaps) + len(bad) == 0:
 
 # ---------- 第 2 層：找最接近的筆記，起草草稿 ----------
 with open("notes.txt", encoding="utf-8") as f:
-    lines = [l for l in f.read().splitlines() if l.strip()]
+    lines = [ln for ln in f.read().splitlines() if ln.strip()]
 vectors = post("embed", {"model": "bge-m3", "input": lines})["embeddings"]
 
 def closest(question):
