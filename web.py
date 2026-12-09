@@ -4,9 +4,17 @@ import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import urlopen
 
+class OllamaError(Exception):
+    """連不上 Ollama，或 Ollama 回應太慢／格式不對。"""
+
+OLLAMA_TIMEOUT = 120   # 秒；超過就放棄，不讓請求一直卡住
+
 def post(path, data):
-    reply = urlopen("http://127.0.0.1:11434/api/" + path, json.dumps(data).encode("utf-8")).read().decode("utf-8")
-    return json.loads(reply)
+    try:
+        reply = urlopen("http://127.0.0.1:11434/api/" + path, json.dumps(data).encode("utf-8"), timeout=OLLAMA_TIMEOUT).read().decode("utf-8")
+        return json.loads(reply)
+    except (OSError, ValueError) as e:   # URLError、逾時、連線被拒都是 OSError
+        raise OllamaError(str(e))
 
 def score(a, b):
     return sum(x * y for x, y in zip(a, b))
@@ -15,7 +23,10 @@ os.makedirs("logs", exist_ok=True)   # 紀錄檔放這個資料夾，沒有就�
 
 with open("notes.txt", encoding="utf-8") as f:
     lines = f.read().splitlines()
-vectors = post("embed", {"model": "bge-m3", "input": lines})["embeddings"]
+try:
+    vectors = post("embed", {"model": "bge-m3", "input": lines})["embeddings"]
+except OllamaError as e:
+    raise SystemExit("連不上 Ollama（請先啟動，並確認已 ollama pull bge-m3）：" + str(e))
 
 # 把答不出來的問題記到 unknown.txt
 def log_unknown(question):
@@ -116,17 +127,23 @@ class Handler(BaseHTTPRequestHandler):
             self.reply("application/json", b"{}")
             return
 
-        if data.get("device"):
-            question = question + "（裝置是" + data["device"] + "）"
-            choices = []
-        else:
-            choices = need_device(question)
+        try:
+            if data.get("device"):
+                question = question + "（裝置是" + data["device"] + "）"
+                choices = []
+            else:
+                choices = need_device(question)
 
-        if choices:
-            result = {"answer": "請問是哪一種裝置？", "choices": choices, "question": question, "sources": []}
-        else:
-            answer, sources = ask(question)
-            result = {"answer": answer, "choices": [], "question": question, "sources": sources}
+            if choices:
+                result = {"answer": "請問是哪一種裝置？", "choices": choices, "question": question, "sources": []}
+            else:
+                answer, sources = ask(question)
+                result = {"answer": answer, "choices": [], "question": question, "sources": sources}
+        except OllamaError:
+            # 格式跟正常回覆一樣，網頁不用改就能顯示
+            result = {"answer": "目前連不上 Ollama 或回應逾時，請確認 Ollama 已啟動後再試。", "choices": [], "question": question, "sources": []}
+            self.reply("application/json", json.dumps(result).encode("utf-8"), 503)
+            return
         self.reply("application/json", json.dumps(result).encode("utf-8"))
 
     def reply(self, kind, body, status=200):
