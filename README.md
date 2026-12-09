@@ -12,6 +12,8 @@ python-practice/
 ├─ notes.txt             維修筆記（模型只根據它回答）
 ├─ tools/                檢查與改善工具：rate.py、review.py、eval_suite.py
 ├─ practice/             早期練習：hello.py、read.py、api.py、ask.py
+├─ tests/                單元測試（不需要 Ollama）
+├─ pyproject.toml、requirements-dev.txt   ruff 設定與開發用工具
 └─ logs/                 使用紀錄與草稿（只留在自己電腦，不進版本紀錄）
 ```
 
@@ -62,6 +64,22 @@ python search.py
 
 `logs/` 資料夾只留在自己電腦，不會存進版本紀錄。
 
+## 單元測試與程式檢查
+- 單元測試用內建的 unittest，不需要 Ollama（Ollama 的回應用假資料取代），共 23 個：
+
+  ```
+  python -m unittest discover -s tests -v
+  ```
+
+  涵蓋型號篩選、裝置篩選、防提示注入、反問裝置、格式錯誤請求回 400、Ollama 沒開時回 503。
+- 程式風格檢查（開發用，執行程式不需要）：
+
+  ```
+  pip install -r requirements-dev.txt
+  ruff check .
+  pip-audit -r requirements-dev.txt
+  ```
+
 ## 測試與改善過程
 - 自測 3 輪，題目由自己設計、自己判分，不是真實使用者的資料。
 - 發現並修正的問題：
@@ -79,4 +97,4 @@ python search.py
 - 相似度分數無法分開「該回答」和「不該回答」的問題（量過：不該回答的最高 0.73，該回答的最低 0.65），所以靠補筆記說法和程式規則補強。
 - 草稿功能由模型起草，內容可能錯誤，一定要人工審核。
 - 修改 `notes.txt` 後要重新啟動程式才會生效。
-- 沒有完整的錯誤處理：Ollama 沒啟動時，程式一開始就會出錯；執行中途出錯時，網頁只會顯示「連線失敗」。
+- 錯誤處理仍有限：Ollama 沒啟動時，程式啟動會印出提示後結束；執行中途連不上或逾時（120 秒），網頁會顯示「連不上 Ollama」；格式不對的請求會回 400。其他錯誤沒有特別處理。
