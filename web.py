@@ -90,24 +90,32 @@ class Handler(BaseHTTPRequestHandler):
 
     # 按下按鈕時：收問題，回答案
     def do_POST(self):
-        size = int(self.headers["Content-Length"])
-        data = json.loads(self.rfile.read(size))
+        # 請求格式不對（缺標頭、不是 JSON、缺欄位）一律回 400，不讓例外中斷連線
+        try:
+            size = int(self.headers["Content-Length"])
+            data = json.loads(self.rfile.read(size))
+            if self.path in ("/solved", "/pending"):
+                question, answer = data["question"], data["answer"]
+            else:
+                question = data["question"]
+        except (TypeError, ValueError, KeyError):
+            self.reply("application/json", b'{"error": "bad request"}', 400)
+            return
 
         # 按下「有解決」：寫進已解決紀錄
         if self.path == "/solved":
             with open("logs/solved.txt", "a", encoding="utf-8") as f:
-                f.write("問題：" + data["question"] + "\n回答：" + data["answer"] + "\n\n")
+                f.write("問題：" + question + "\n回答：" + answer + "\n\n")
             self.reply("application/json", b"{}")
             return
 
         # 按下「沒有解決」：寫進待審清單
         if self.path == "/pending":
             with open("logs/pending.txt", "a", encoding="utf-8") as f:
-                f.write("問題：" + data["question"] + "\n回答：" + data["answer"] + "\n\n")
+                f.write("問題：" + question + "\n回答：" + answer + "\n\n")
             self.reply("application/json", b"{}")
             return
 
-        question = data["question"]
         if data.get("device"):
             question = question + "（裝置是" + data["device"] + "）"
             choices = []
@@ -121,8 +129,8 @@ class Handler(BaseHTTPRequestHandler):
             result = {"answer": answer, "choices": [], "question": question, "sources": sources}
         self.reply("application/json", json.dumps(result).encode("utf-8"))
 
-    def reply(self, kind, body):
-        self.send_response(200)
+    def reply(self, kind, body, status=200):
+        self.send_response(status)
         self.send_header("Content-Type", kind + "; charset=utf-8")
         self.end_headers()
         self.wfile.write(body)
